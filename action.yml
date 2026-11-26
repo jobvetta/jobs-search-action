@@ -1,0 +1,91 @@
+name: "Jobvetta Live Employer Jobs Search & Alerts"
+description: "Search 6.5M+ official employer career-site jobs & send daily Slack, Discord, or Telegram alerts via RapidAPI or Jobvetta."
+author: "Jobvetta"
+branding:
+  icon: "briefcase"
+  color: "blue"
+
+inputs:
+  rapidapi-key:
+    description: "Free RapidAPI key from https://rapidapi.com/samarora/api/jobvetta-jobs (recommended — 25 free calls/day)."
+    required: false
+  jobvetta-api-key:
+    description: "Direct Jobvetta Bearer key (jvk_...) from https://www.jobvetta.com/dashboard#/api (alternative to rapidapi-key)."
+    required: false
+  query:
+    description: "Role, skill, department, or keyword (e.g. 'software engineer', 'machine learning', 'data engineer')."
+    required: false
+    default: "software engineer"
+  location:
+    description: "City, state/province, or country (e.g. 'United States', 'New York', 'London, UK', 'Bengaluru')."
+    required: false
+    default: "United States"
+  company:
+    description: "Optional exact company filter across 238,000+ career portals (e.g. 'Cisco Systems', 'Datadog')."
+    required: false
+    default: ""
+  remote-only:
+    description: "Set to 'true' to only return verified Remote openings."
+    required: false
+    default: "false"
+  days:
+    description: "Only return jobs posted within the last N days (1-365; use 1 for daily scheduled alerts)."
+    required: false
+    default: "1"
+  limit:
+    description: "Maximum jobs to return per run (1-100)."
+    required: false
+    default: "25"
+  slack-webhook-url:
+    description: "Optional Slack Incoming Webhook URL to post formatted job cards."
+    required: false
+    default: ""
+  discord-webhook-url:
+    description: "Optional Discord Webhook URL to post formatted job alerts."
+    required: false
+    default: ""
+  telegram-bot-token:
+    description: "Optional Telegram Bot Token (pair with telegram-chat-id)."
+    required: false
+    default: ""
+  telegram-chat-id:
+    description: "Optional Telegram Chat ID."
+    required: false
+    default: ""
+  output-file:
+    description: "Path where returned JSON array of jobs will be saved."
+    required: false
+    default: "jobs.json"
+
+outputs:
+  count:
+    description: "Number of jobs returned in this run."
+    value: ${{ steps.search.outputs.count }}
+  total:
+    description: "Total matching active jobs in the Jobvetta index."
+    value: ${{ steps.search.outputs.total }}
+  json-path:
+    description: "Path to the saved JSON file containing returned jobs."
+    value: ${{ steps.search.outputs.json_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Search live employer jobs & dispatch alerts
+      id: search
+      shell: bash
+      env:
+        INPUT_RAPIDAPI_KEY: ${{ inputs.rapidapi-key }}
+        INPUT_JOBVETTA_KEY: ${{ inputs.jobvetta-api-key }}
+        INPUT_QUERY: ${{ inputs.query }}
+        INPUT_LOCATION: ${{ inputs.location }}
+        INPUT_COMPANY: ${{ inputs.company }}
+        INPUT_REMOTE_ONLY: ${{ inputs.remote-only }}
+        INPUT_DAYS: ${{ inputs.days }}
+        INPUT_LIMIT: ${{ inputs.limit }}
+        INPUT_SLACK_WEBHOOK: ${{ inputs.slack-webhook-url }}
+        INPUT_DISCORD_WEBHOOK: ${{ inputs.discord-webhook-url }}
+        INPUT_TELEGRAM_TOKEN: ${{ inputs.telegram-bot-token }}
+        INPUT_TELEGRAM_CHAT: ${{ inputs.telegram-chat-id }}
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
+      run: python3 "${{ github.action_path }}/run_search.py"
